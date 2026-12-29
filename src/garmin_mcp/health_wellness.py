@@ -1480,6 +1480,139 @@ def register_tools(app):
             return f"Error retrieving lifestyle logging data: {str(e)}"
 
     @app.tool()
+    async def get_lifestyle_behaviors(date: str) -> str:
+        """List lifestyle logging behaviors for a date
+
+        Returns every built-in and custom lifestyle behavior for the date,
+        including whether each one is tracked. Each behavior includes a
+        behaviourId, name, category, measurementType (NONE for yes/no,
+        QUANTITY for a count), subTypes, and tracked. Use behaviourId with
+        the other lifestyle logging tools.
+
+        Args:
+            date: Date in YYYY-MM-DD format
+        """
+        try:
+            data = garmin_client.get_lifestyle_behaviors(date)
+            if not data:
+                return f"No lifestyle behaviors found for {date}"
+
+            return json.dumps(data, indent=2)
+        except Exception as e:
+            return f"Error retrieving lifestyle behaviors: {str(e)}"
+
+    @app.tool()
+    async def set_tracked_lifestyle_behaviors(
+        behavior_ids: List[int], date: Optional[str] = None
+    ) -> str:
+        """Set which lifestyle behaviors are tracked from a date on
+
+        Replaces the whole tracked list. Pass an empty list to untrack
+        everything. Logs only appear in get_lifestyle_logging_data for
+        behaviors tracked on that date. When date is omitted, Garmin uses
+        today.
+
+        Args:
+            behavior_ids: Behavior IDs to track (from get_lifestyle_behaviors)
+            date: Optional date in YYYY-MM-DD format. Defaults to today.
+        """
+        try:
+            result = garmin_client.set_tracked_lifestyle_behaviors(
+                behavior_ids, cdate=date
+            )
+            if result is None:
+                return json.dumps(
+                    {
+                        "status": "success",
+                        "behavior_ids": behavior_ids,
+                        "date": date,
+                        "message": "Tracked lifestyle behaviors updated",
+                    },
+                    indent=2,
+                )
+            return json.dumps(result, indent=2)
+        except Exception as e:
+            return f"Error setting tracked lifestyle behaviors: {str(e)}"
+
+    @app.tool()
+    async def log_lifestyle_behavior(
+        behavior_id: int,
+        date: str,
+        logged: bool = True,
+        amount: Optional[int] = None,
+        sub_type_amounts: Optional[Dict[str, int]] = None,
+    ) -> str:
+        """Log a lifestyle behavior for a day, replacing that day's entry
+
+        For a yes/no behavior, set logged to true or false. For a QUANTITY
+        behavior pass amount, or sub_type_amounts as {subTypeId: amount} for
+        a behavior with sub-types (for example alcohol or caffeine). Amounts
+        are integers from 1 to 25. Pass amount or sub_type_amounts, not both.
+        Amounts can only be logged with logged=true. The entry only shows in
+        get_lifestyle_logging_data if the behavior is tracked on that date.
+
+        Args:
+            behavior_id: Behavior ID from get_lifestyle_behaviors
+            date: Date in YYYY-MM-DD format
+            logged: Whether the behavior was done (default true)
+            amount: Optional quantity for a QUANTITY behavior
+            sub_type_amounts: Optional map of sub-type ID to amount
+        """
+        try:
+            result = garmin_client.log_lifestyle_behavior(
+                behavior_id,
+                date,
+                logged=logged,
+                amount=amount,
+                sub_type_amounts=sub_type_amounts,
+            )
+            if result is None:
+                payload = {
+                    "status": "success",
+                    "behavior_id": behavior_id,
+                    "date": date,
+                    "logged": logged,
+                    "message": f"Lifestyle behavior {behavior_id} logged for {date}",
+                }
+                if amount is not None:
+                    payload["amount"] = amount
+                if sub_type_amounts is not None:
+                    payload["sub_type_amounts"] = sub_type_amounts
+                return json.dumps(payload, indent=2)
+            return json.dumps(result, indent=2)
+        except Exception as e:
+            return f"Error logging lifestyle behavior: {str(e)}"
+
+    @app.tool()
+    async def clear_lifestyle_behavior_log(behavior_id: int, date: str) -> str:
+        """Remove a day's log entry for a lifestyle behavior
+
+        While the behavior is tracked, the daily log still lists it afterwards
+        without a logStatus.
+
+        Args:
+            behavior_id: Behavior ID from get_lifestyle_behaviors
+            date: Date in YYYY-MM-DD format
+        """
+        try:
+            result = garmin_client.clear_lifestyle_behavior_log(behavior_id, date)
+            if result is None:
+                return json.dumps(
+                    {
+                        "status": "success",
+                        "behavior_id": behavior_id,
+                        "date": date,
+                        "message": (
+                            f"Lifestyle behavior {behavior_id} log cleared for {date}"
+                        ),
+                    },
+                    indent=2,
+                )
+            return json.dumps(result, indent=2)
+        except Exception as e:
+            return f"Error clearing lifestyle behavior log: {str(e)}"
+
+    @app.tool()
     async def get_weekly_steps(end_date: str, weeks: int = 4) -> str:
         """Get weekly step data aggregates
 

@@ -188,6 +188,25 @@ class TestValidateTokens:
 
     @patch("garmin_mcp.token_utils.token_exists")
     @patch("garmin_mcp.token_utils.Garmin")
+    def test_invalid_tokens_authentication_error(self, mock_garmin, mock_exists):
+        """garminconnect 0.3.23 raises AuthenticationError on a rejected refresh."""
+        from garminconnect import GarminConnectAuthenticationError
+
+        mock_exists.return_value = True
+        mock_garmin_instance = Mock()
+        mock_garmin_instance.login = Mock(
+            side_effect=GarminConnectAuthenticationError("refresh token rejected")
+        )
+        mock_garmin.return_value = mock_garmin_instance
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            is_valid, error = validate_tokens(tmpdir)
+
+        assert is_valid is False
+        assert "expired" in error.lower() or "invalid" in error.lower()
+
+    @patch("garmin_mcp.token_utils.token_exists")
+    @patch("garmin_mcp.token_utils.Garmin")
     def test_invalid_tokens_api_error(self, mock_garmin, mock_exists):
         """Test validation when API call fails."""
         mock_exists.return_value = True
