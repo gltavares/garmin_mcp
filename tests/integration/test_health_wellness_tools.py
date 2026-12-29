@@ -1118,6 +1118,80 @@ async def test_get_lifestyle_logging_data_tool(app_with_health_wellness, mock_ga
 
 
 @pytest.mark.asyncio
+async def test_get_lifestyle_behaviors_tool(app_with_health_wellness, mock_garmin_client):
+    """Test get_lifestyle_behaviors tool returns behaviors for a date"""
+    mock_garmin_client.get_lifestyle_behaviors.return_value = [
+        {"behaviourId": 1, "name": "Alcohol", "tracked": True}
+    ]
+
+    result = await app_with_health_wellness.call_tool(
+        "get_lifestyle_behaviors",
+        {"date": "2024-01-15"},
+    )
+
+    assert result is not None
+    mock_garmin_client.get_lifestyle_behaviors.assert_called_once_with("2024-01-15")
+
+
+@pytest.mark.asyncio
+async def test_set_tracked_lifestyle_behaviors_tool(
+    app_with_health_wellness, mock_garmin_client
+):
+    """Test set_tracked_lifestyle_behaviors tool replaces the tracked list"""
+    mock_garmin_client.set_tracked_lifestyle_behaviors.return_value = {
+        "trackedBehaviours": [1]
+    }
+
+    result = await app_with_health_wellness.call_tool(
+        "set_tracked_lifestyle_behaviors",
+        {"behavior_ids": [1], "date": "2024-01-15"},
+    )
+
+    assert result is not None
+    mock_garmin_client.set_tracked_lifestyle_behaviors.assert_called_once_with(
+        [1], cdate="2024-01-15"
+    )
+
+
+@pytest.mark.asyncio
+async def test_log_lifestyle_behavior_tool(app_with_health_wellness, mock_garmin_client):
+    """Test log_lifestyle_behavior tool logs a behavior for a date"""
+    mock_garmin_client.log_lifestyle_behavior.return_value = None
+
+    result = await app_with_health_wellness.call_tool(
+        "log_lifestyle_behavior",
+        {"behavior_id": 1, "date": "2024-01-15", "logged": True},
+    )
+
+    assert result is not None
+    mock_garmin_client.log_lifestyle_behavior.assert_called_once_with(
+        1,
+        "2024-01-15",
+        logged=True,
+        amount=None,
+        sub_type_amounts=None,
+    )
+
+
+@pytest.mark.asyncio
+async def test_clear_lifestyle_behavior_log_tool(
+    app_with_health_wellness, mock_garmin_client
+):
+    """Test clear_lifestyle_behavior_log tool removes a day's entry"""
+    mock_garmin_client.clear_lifestyle_behavior_log.return_value = None
+
+    result = await app_with_health_wellness.call_tool(
+        "clear_lifestyle_behavior_log",
+        {"behavior_id": 1, "date": "2024-01-15"},
+    )
+
+    assert result is not None
+    mock_garmin_client.clear_lifestyle_behavior_log.assert_called_once_with(
+        1, "2024-01-15"
+    )
+
+
+@pytest.mark.asyncio
 async def test_get_weekly_steps_tool(app_with_health_wellness, mock_garmin_client):
     """Test get_weekly_steps tool returns weekly step data"""
     # Setup mock

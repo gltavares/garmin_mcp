@@ -25,10 +25,10 @@ Garmin's API is accessed via the awesome [python-garminconnect](https://github.c
 
 ### Tool Coverage
 
-This MCP server implements **110+ tools** covering ~90% of the [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library (v0.3.2):
+This MCP server implements **110+ tools** covering ~90% of the [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library (v0.3.23):
 
 - ✅ Activity Management (20 tools) - includes write tools for type, description, event type, perceived effort, and feel
-- ✅ Health & Wellness (34 tools) - includes custom lightweight summary tools
+- ✅ Health & Wellness (37 tools) - includes custom lightweight summary tools and lifestyle logging reads/writes
 - ✅ Training & Performance (13 tools) - includes CTL/ATL/TSB, HRV, VO2 max, and respiration trends
 - ✅ Workouts (8 tools)
 - ✅ Devices (7 tools)
@@ -65,6 +65,17 @@ Two tools let you download a raw activity file to disk:
 3. Persisted config set via `set_fit_download_dir`.
 
 **First-run behavior:** if no directory is configured, `download_activity_file` returns `status: "needs_setup"`. The assistant will ask where you want to save files (suggesting the current directory as default), call `set_fit_download_dir` to persist your choice, and then retry the download automatically.
+
+### Lifestyle Logging
+
+These tools sit next to `get_lifestyle_logging_data` and wrap python-garminconnect 0.3.23:
+
+- **`get_lifestyle_behaviors(date)`** — lists built-in and custom behaviors for a date, including `behaviourId`, `measurementType`, `subTypes`, and whether each one is tracked.
+- **`set_tracked_lifestyle_behaviors(behavior_ids, date=None)`** — replaces the tracked list from `date` on. An empty list untracks everything. `date` defaults to today.
+- **`log_lifestyle_behavior(behavior_id, date, logged=True, amount=None, sub_type_amounts=None)`** — logs a yes/no value, a quantity, or per-sub-type amounts for one day.
+- **`clear_lifestyle_behavior_log(behavior_id, date)`** — removes that day's log entry.
+
+Logs only appear in `get_lifestyle_logging_data` for behaviors tracked on that date.
 
 ### Intentionally Skipped Endpoints
 
@@ -898,10 +909,11 @@ directly.
 Garmin's goal-service only returns goals created in Connect's current Goals UI
 (named distance/time targets such as a monthly cycling goal) when the request
 sends `Sec-Fetch-Site: same-origin` and uses a 1-based `start`. With
-`start=0`, it returns an empty list. python-garminconnect's `get_goals()` does not do both
-(through 0.3.16), so `get_goals` here calls `/goal-service/goal/goals`
-directly the way Connect's Goals page does, and uses the library call only as
-a fallback.
+`start=0`, it returns an empty list. python-garminconnect 0.3.17+ now defaults
+`get_goals()` to `start=1` and sends that header, and `start=0` raises
+`ValueError`. `get_goals` here still calls `/goal-service/goal/goals` directly
+the way Connect's Goals page does, and uses the library call only as a
+fallback.
 
 ### "Failed to spawn process: No such file or directory"
 

@@ -4,7 +4,11 @@ import os
 from pathlib import Path
 from typing import Tuple
 
-from garminconnect import Garmin, GarminConnectConnectionError
+from garminconnect import (
+    Garmin,
+    GarminConnectAuthenticationError,
+    GarminConnectConnectionError,
+)
 
 
 def resolve_token_path(path: str) -> str:
@@ -120,12 +124,14 @@ def validate_tokens(token_path: str = None, is_cn: bool = False) -> Tuple[bool, 
 
     except FileNotFoundError:
         return False, f"Token files not found in: {token_path}"
-    except GarminConnectConnectionError as e:
+    except (GarminConnectAuthenticationError, GarminConnectConnectionError) as e:
         error_msg = str(e)
         if "401" in error_msg or "Unauthorized" in error_msg:
             return False, "Tokens expired or invalid"
         elif "403" in error_msg or "Forbidden" in error_msg:
             return False, "Access denied with current tokens"
+        elif isinstance(e, GarminConnectAuthenticationError):
+            return False, "Tokens expired or invalid"
         else:
             return False, f"Authentication error: {error_msg.split(':')[0]}"
     except Exception as e:

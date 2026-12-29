@@ -290,8 +290,9 @@ _GOALS_URL = "/goal-service/goal/goals"
 # accumulation targets) when the request carries the fetch-metadata header a
 # browser sends on a same-origin XHR; without it the list is silently empty.
 _GOALS_HEADERS = {"Sec-Fetch-Site": "same-origin"}
-# ``start`` is 1-based: ``start=0`` returns [] even when goals exist, which is
-# why python-garminconnect's get_goals() (it starts at 0) misses them.
+# ``start`` is 1-based: ``start=0`` returns [] even when goals exist.
+# python-garminconnect 0.3.17+ defaults get_goals() to start=1 and raises
+# ValueError on start=0.
 _GOALS_FIRST_INDEX = 1
 _GOALS_PAGE_SIZE = 100
 _GOALS_MAX_PAGES = 20
@@ -701,7 +702,7 @@ def register_tools(app):
 
         Args:
             start: Starting index for pagination (default 1, must be >= 1;
-                garminconnect 0.3.2 rejects 0 for this endpoint)
+                garminconnect raises ValueError for start=0)
             limit: Maximum number of challenges to return (default 20, max 100)
         """
         try:
